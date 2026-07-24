@@ -1,0 +1,2235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#315fae">
+  <meta name="description" content="一份关于大米的交互式个人使用手册">
+  <title>你好，我是大米。</title>
+  <style>
+    :root {
+      --white: #f8fbff;
+      --paper: #f3f7fc;
+      --paper-2: #eaf2fb;
+      --ink: #193556;
+      --muted: #637892;
+      --line: #cbd8e7;
+      --blue: #3565b3;
+      --blue-2: #6899d2;
+      --blue-3: #b9d4ef;
+      --deep: #173d79;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; min-height: 100%; }
+    html { background: #dbe9f7; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: var(--font);
+      letter-spacing: 0;
+    }
+    body::before {
+      position: fixed;
+      inset: -1.5%;
+      z-index: -2;
+      background: url("./assets/dami-blue-frost-v4.png") center / cover no-repeat;
+      content: "";
+      animation: ambient-shift 22s ease-in-out infinite alternate;
+    }
+    body::after {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: rgba(251, 253, 255, .08);
+      content: "";
+      pointer-events: none;
+      transition: background 800ms ease;
+    }
+    body.is-reading::after { background: rgba(240, 247, 254, .26); }
+    button { color: inherit; font: inherit; }
+    button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 5px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes ambient-shift {
+      from { transform: scale(1.01) translate3d(-.25%, -.2%, 0); }
+      to { transform: scale(1.035) translate3d(.35%, .3%, 0); }
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 50;
+      display: flex;
+      height: 70px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(22px, 4vw, 62px);
+      color: rgba(25, 53, 86, .78);
+      font-size: 11px;
+      pointer-events: none;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 650;
+    }
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid rgba(25, 53, 86, .42);
+      font-size: 14px;
+    }
+    .top-hint { text-align: right; }
+
+    .experience {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 620px;
+      overflow: hidden;
+      perspective: 1800px;
+    }
+    .cover-scene,
+    .reader-scene {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      transition:
+        opacity 820ms cubic-bezier(.22, .72, .12, 1),
+        transform 1150ms cubic-bezier(.16, .84, .18, 1);
+    }
+    .cover-scene { z-index: 10; }
+    .reader-scene {
+      z-index: 20;
+      opacity: 0;
+      transform: scale(.82) translateY(34px);
+      pointer-events: none;
+    }
+    .experience.opening.reveal .cover-scene {
+      opacity: 0;
+      transform: scale(1.08) translateY(-8px);
+      pointer-events: none;
+    }
+    .experience.opening.reveal .reader-scene {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: none;
+    }
+    .experience.reading .cover-scene {
+      opacity: 0;
+      transform: scale(1.14);
+      pointer-events: none;
+    }
+    .experience.reading .reader-scene {
+      z-index: 60;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .experience.closing .reader-scene {
+      opacity: 0;
+      transform: scale(.72) translateY(20px);
+      pointer-events: none;
+    }
+    .experience.closing .cover-scene,
+    .experience.finished .cover-scene {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .cover-copy {
+      position: absolute;
+      top: 50%;
+      left: clamp(24px, 7vw, 110px);
+      width: min(360px, 32vw);
+      transform: translateY(-50%);
+      transition: opacity 350ms ease;
+    }
+    .cover-copy small,
+    .finish-copy small {
+      display: block;
+      margin-bottom: 16px;
+      color: var(--blue);
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .cover-copy h1,
+    .finish-copy h2 {
+      margin: 0 0 18px;
+      font-size: clamp(28px, 3.3vw, 48px);
+      font-weight: 650;
+      line-height: 1.22;
+    }
+    .cover-copy p,
+    .finish-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+    .finish-copy {
+      position: absolute;
+      top: 50%;
+      right: clamp(24px, 7vw, 110px);
+      display: none;
+      width: min(310px, 28vw);
+      transform: translateY(-50%);
+    }
+    .experience.finished .cover-copy { display: none; }
+    .experience.finished .finish-copy { display: block; }
+
+    .closed-book-wrap {
+      position: relative;
+      width: 360px;
+      height: 360px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+    }
+    .closed-book {
+      --rx: 0deg;
+      --ry: 0deg;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 178px;
+      height: 236px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      transform: translate(-50%, -50%) rotateX(var(--rx)) rotateY(var(--ry));
+      transform-style: preserve-3d;
+      transition: transform 280ms ease;
+    }
+    .closed-book:hover {
+      transform: translate(-50%, calc(-50% - 8px)) rotateX(var(--rx)) rotateY(var(--ry));
+    }
+    .book-back,
+    .book-pages,
+    .book-cover {
+      position: absolute;
+      inset: 0;
+      display: block;
+      transform-style: preserve-3d;
+    }
+    .book-back {
+      background: #173e7b;
+      box-shadow: 24px 30px 54px rgba(19, 54, 102, .24);
+      transform: translate3d(10px, 8px, -16px);
+    }
+    .book-pages {
+      inset: 7px -7px 7px 7px;
+      border-right: 8px solid #dbe7f3;
+      border-bottom: 7px solid #c9d8e7;
+      background: #f8fbff;
+      transform: translateZ(-7px);
+    }
+    .book-cover {
+      overflow: visible;
+      border: 1px solid rgba(255, 255, 255, .55);
+      background: var(--blue);
+      box-shadow:
+        inset 1px 0 rgba(255, 255, 255, .3),
+        inset -10px 0 rgba(17, 55, 114, .12);
+      transform: translateZ(2px);
+      transform-origin: left center;
+      transition: transform 1180ms cubic-bezier(.16, .84, .18, 1);
+    }
+    .book-cover::before {
+      position: absolute;
+      inset: 0;
+      background: url("./assets/dami-blue-frost-v4.png") 36% center / auto 130%;
+      content: "";
+      mix-blend-mode: soft-light;
+      opacity: .3;
+    }
+    .book-cover::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 10px;
+      width: 1px;
+      background: rgba(255, 255, 255, .3);
+      content: "";
+    }
+    .cover-label,
+    .cover-edition {
+      position: absolute;
+      z-index: 2;
+      left: 18px;
+      color: rgba(255, 255, 255, .72);
+      font-size: 5.5px;
+      font-weight: 600;
+    }
+    .cover-label { top: 18px; }
+    .cover-edition { bottom: 16px; }
+    .cover-name {
+      position: absolute;
+      top: 43px;
+      left: 18px;
+      z-index: 3;
+      color: rgba(255, 255, 255, .96);
+      font-size: 35px;
+      font-weight: 600;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .cover-description {
+      position: absolute;
+      top: 83px;
+      left: 19px;
+      z-index: 2;
+      color: rgba(255, 255, 255, .82);
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .cover-route {
+      position: absolute;
+      right: 16px;
+      bottom: 44px;
+      left: 19px;
+      z-index: 2;
+      color: rgba(255, 255, 255, .72);
+      font-size: 6px;
+      line-height: 1.6;
+    }
+    .open-caption {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      color: rgba(25, 53, 86, .64);
+      font-size: 10px;
+      pointer-events: none;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .open-caption span {
+      display: inline-block;
+      margin-left: 12px;
+      font-size: 15px;
+      animation: nudge 1.8s ease-in-out infinite;
+    }
+    .experience.opening .book-cover { transform: translateZ(2px) rotateY(-168deg); }
+    .experience.opening .closed-book {
+      transform: translate(-27%, -50%) scale(1.3) rotateX(1.5deg);
+      transition: transform 1180ms cubic-bezier(.16, .84, .18, 1);
+    }
+    .experience.closing.cover-return .book-cover {
+      animation: close-cover 700ms cubic-bezier(.2, .8, .2, 1) both;
+    }
+    @keyframes nudge {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(4px, 4px); }
+    }
+    @keyframes close-cover {
+      from { transform: translateZ(2px) rotateY(-168deg); }
+      to { transform: translateZ(2px) rotateY(0); }
+    }
+
+    .reader-layout {
+      position: relative;
+      display: block;
+      width: min(1160px, 90vw);
+      height: min(700px, 73vh);
+    }
+    .reader-book {
+      --tilt-x: 0deg;
+      --tilt-y: 0deg;
+      position: relative;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      grid-template-columns: 38% 62%;
+      overflow: visible;
+      border-radius: 5px;
+      box-shadow:
+        0 46px 90px rgba(20, 55, 104, .24),
+        0 9px 24px rgba(20, 55, 104, .16);
+      transform: perspective(1800px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+      transform-style: preserve-3d;
+      transition: transform 320ms ease;
+    }
+    .reader-book::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 38%;
+      z-index: 9;
+      width: 18px;
+      background: rgba(15, 47, 91, .1);
+      box-shadow:
+        -8px 0 16px rgba(14, 45, 88, .1),
+        8px 0 18px rgba(14, 45, 88, .08);
+      content: "";
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .left-page,
+    .right-page {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .left-page {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(30px, 4vw, 58px);
+      border-radius: 5px 0 0 5px;
+      background: var(--blue);
+      color: #fff;
+    }
+    .left-page::before {
+      position: absolute;
+      inset: 0;
+      background: url("./assets/dami-blue-frost-v4.png") 24% center / auto 118%;
+      content: "";
+      mix-blend-mode: soft-light;
+      opacity: .38;
+    }
+    .left-page > * { position: relative; z-index: 2; }
+    .chapter-kicker {
+      display: flex;
+      justify-content: space-between;
+      color: rgba(255, 255, 255, .68);
+      font-size: 8px;
+      font-weight: 650;
+    }
+    .chapter-number {
+      display: block;
+      margin: auto 0 22px;
+      color: rgba(255, 255, 255, .25);
+      font-size: clamp(84px, 11vw, 156px);
+      font-weight: 300;
+      line-height: .75;
+    }
+    .left-page h2 {
+      max-width: 360px;
+      margin: 0 0 16px;
+      font-size: clamp(28px, 3.3vw, 50px);
+      font-weight: 650;
+      line-height: 1.18;
+      text-wrap: balance;
+    }
+    .left-page h2.long-title {
+      font-size: clamp(25px, 2.75vw, 42px);
+    }
+    .left-page p {
+      max-width: 320px;
+      margin: 0;
+      color: rgba(255, 255, 255, .72);
+      font-size: 12px;
+      line-height: 1.8;
+      text-wrap: pretty;
+    }
+    .left-footer {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      margin-top: 26px;
+      color: rgba(255, 255, 255, .58);
+      font-size: 8px;
+    }
+    .right-page {
+      padding: clamp(34px, 4.4vw, 66px);
+      border-radius: 0 5px 5px 0;
+      background: rgba(248, 251, 255, .97);
+    }
+    .chapter-body {
+      height: 100%;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #9bb9da transparent;
+    }
+    .chapter-body::-webkit-scrollbar { width: 4px; }
+    .chapter-body::-webkit-scrollbar-thumb { background: #9bb9da; }
+    .chapter-body > * { animation: content-in 520ms ease both; }
+    @keyframes content-in {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .turn-sheet {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 30;
+      display: none;
+      background: #edf4fb;
+      box-shadow: 0 0 24px rgba(21, 56, 105, .08);
+      backface-visibility: hidden;
+      transform-style: preserve-3d;
+      will-change: transform, opacity, box-shadow;
+      pointer-events: none;
+    }
+    .turn-sheet::before,
+    .turn-sheet::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      backface-visibility: hidden;
+    }
+    .turn-sheet::before {
+      background:
+        linear-gradient(90deg, rgba(35, 73, 122, .16), transparent 9%, transparent 76%, rgba(255, 255, 255, .64)),
+        rgba(244, 249, 254, .98);
+    }
+    .turn-sheet::after {
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, .62), transparent 26%, rgba(35, 73, 122, .13)),
+        rgba(225, 237, 249, .98);
+      transform: rotateY(180deg) translateZ(1px);
+    }
+    .turn-sheet.forward {
+      right: 0;
+      display: block;
+      width: 62%;
+      transform-origin: left center;
+      animation: flip-forward 1080ms cubic-bezier(.2, .72, .12, 1) both;
+    }
+    .turn-sheet.backward {
+      left: 0;
+      display: block;
+      width: 38%;
+      background: #4474ba;
+      transform-origin: right center;
+      animation: flip-backward 1080ms cubic-bezier(.2, .72, .12, 1) both;
+    }
+    @keyframes flip-forward {
+      0% {
+        box-shadow: -2px 0 4px rgba(21, 56, 105, .03);
+        transform: perspective(1900px) rotateY(0) translateZ(0);
+      }
+      38% {
+        box-shadow: -20px 10px 34px rgba(21, 56, 105, .16);
+        transform: perspective(1900px) rotateY(-70deg) translateZ(7px);
+      }
+      62% {
+        box-shadow: -28px 12px 42px rgba(21, 56, 105, .13);
+        transform: perspective(1900px) rotateY(-118deg) translateZ(7px);
+      }
+      100% {
+        box-shadow: -4px 0 8px rgba(21, 56, 105, .03);
+        transform: perspective(1900px) rotateY(-180deg) translateZ(0);
+      }
+    }
+    @keyframes flip-backward {
+      0% {
+        box-shadow: 2px 0 4px rgba(21, 56, 105, .03);
+        transform: perspective(1900px) rotateY(0) translateZ(0);
+      }
+      38% {
+        box-shadow: 20px 10px 34px rgba(21, 56, 105, .16);
+        transform: perspective(1900px) rotateY(70deg) translateZ(7px);
+      }
+      62% {
+        box-shadow: 28px 12px 42px rgba(21, 56, 105, .13);
+        transform: perspective(1900px) rotateY(118deg) translateZ(7px);
+      }
+      100% {
+        box-shadow: 4px 0 8px rgba(21, 56, 105, .03);
+        transform: perspective(1900px) rotateY(180deg) translateZ(0);
+      }
+    }
+
+    .chapter-nav {
+      position: absolute;
+      top: -42px;
+      left: 50%;
+      display: flex;
+      gap: 6px;
+      transform: translateX(-50%);
+    }
+    .chapter-nav button {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      color: rgba(25, 53, 86, .58);
+      font-size: 9px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 180ms ease, border-color 180ms ease;
+    }
+    .chapter-nav button:hover,
+    .chapter-nav button.active {
+      border-color: var(--blue);
+      color: var(--deep);
+    }
+    .chapter-nav b { font-weight: 700; }
+    .reader-controls {
+      position: absolute;
+      right: 0;
+      bottom: -54px;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .page-count {
+      color: rgba(25, 53, 86, .64);
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .control-group { display: flex; gap: 8px; }
+    .control {
+      display: inline-flex;
+      min-width: 44px;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 14px;
+      border: 1px solid rgba(25, 53, 86, .22);
+      border-radius: 3px;
+      background: rgba(248, 251, 255, .56);
+      color: var(--ink);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: background 180ms ease, transform 180ms ease;
+    }
+    .control:hover:not(:disabled) {
+      background: rgba(248, 251, 255, .9);
+      transform: translateY(-2px);
+    }
+    .control:disabled { opacity: .3; cursor: default; }
+    .control span { font-size: 10px; }
+
+    .body-kicker {
+      margin: 0 0 16px;
+      color: var(--blue);
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .body-title {
+      max-width: 650px;
+      margin: 0 0 20px;
+      font-size: clamp(24px, 2.8vw, 42px);
+      font-weight: 650;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+    .intro-title {
+      font-size: 28px;
+      line-height: 1.35;
+    }
+    .intro-title span {
+      display: block;
+      white-space: nowrap;
+    }
+    .intro-title em { font-style: normal; }
+    .mobile-break { display: none; }
+    .body-copy {
+      max-width: 660px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.95;
+    }
+    .body-copy + .body-copy { margin-top: 12px; }
+    .identity-lines {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 52px;
+      border-top: 1px solid var(--line);
+    }
+    .identity-lines.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .identity-lines div {
+      min-height: 120px;
+      padding: 20px 20px 12px 0;
+      border-right: 1px solid var(--line);
+    }
+    .identity-lines div + div { padding-left: 20px; }
+    .identity-lines div:last-child { border-right: 0; }
+    .identity-lines strong {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--deep);
+      font-size: 20px;
+    }
+    .identity-lines span {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+    .belief-list { border-top: 1px solid var(--ink); }
+    .belief-page,
+    .focus-page {
+      display: grid;
+      min-height: 100%;
+      align-content: safe center;
+    }
+    .belief-list.beliefs-six .belief {
+      grid-template-columns: 34px minmax(160px, .95fr) minmax(0, 1.65fr);
+      gap: 14px;
+      padding: 11px 0;
+    }
+    .belief-list.beliefs-six .belief h3 {
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+    .belief-list.beliefs-six .belief p {
+      font-size: 10.5px;
+      line-height: 1.6;
+    }
+    .belief {
+      display: grid;
+      grid-template-columns: 50px .9fr 1.2fr;
+      gap: 22px;
+      align-items: start;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+      transition: padding 220ms ease, background 220ms ease;
+    }
+    .belief:hover { padding-right: 12px; padding-left: 12px; background: #eaf3fc; }
+    .belief > span { color: var(--blue); font-size: 9px; }
+    .belief h3 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.5; }
+    .belief p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+    .metric {
+      min-height: 170px;
+      padding: 24px 22px 18px 0;
+      border-right: 1px solid var(--line);
+    }
+    .metric + .metric { padding-left: 22px; }
+    .metric:last-child { border-right: 0; }
+    .metric strong {
+      display: block;
+      margin-bottom: 18px;
+      color: var(--blue);
+      font-size: clamp(44px, 5vw, 72px);
+      font-weight: 500;
+      line-height: 1;
+    }
+    .metric span { color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .metric strong .count {
+      color: inherit;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .metric-highlight strong {
+      color: var(--deep);
+      font-size: clamp(58px, 6.4vw, 94px);
+      font-weight: 600;
+      line-height: .82;
+    }
+    .metric-highlight strong em {
+      display: inline-block;
+      margin-left: 2px;
+      font-size: .46em;
+      font-style: normal;
+      line-height: 1;
+      transform: translateY(-.55em);
+    }
+    .journey-list { margin-top: 26px; }
+    .journey-row {
+      display: grid;
+      grid-template-columns: 70px .7fr 1fr;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 10px;
+    }
+    .journey-row b { color: var(--blue); font-weight: 650; }
+    .journey-row span:last-child { color: var(--muted); }
+    .brand-proof {
+      display: grid;
+      height: 100%;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 16px;
+    }
+    .proof-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--ink);
+    }
+    .proof-heading h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+    .proof-heading span {
+      flex: 0 0 auto;
+      color: var(--blue);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .brand-frame {
+      display: grid;
+      min-height: 0;
+      margin: 0;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .72);
+    }
+    .brand-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .proof-note {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      gap: 24px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.8;
+    }
+    .proof-note b {
+      color: var(--blue);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .proof-gallery {
+      display: grid;
+      height: 100%;
+      grid-template-rows: auto minmax(0, 1fr) 72px;
+      gap: 12px;
+    }
+    .proof-meta {
+      display: grid;
+      grid-template-columns: minmax(190px, .9fr) minmax(0, 1.1fr);
+      gap: 20px;
+      align-items: end;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--ink);
+    }
+    .proof-meta h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+    .proof-meta p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.75;
+    }
+    .proof-stage {
+      display: grid;
+      min-height: 0;
+      margin: 0;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: rgba(234, 242, 251, .68);
+    }
+    .proof-stage img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 180ms ease, transform 360ms cubic-bezier(.22, .8, .24, 1);
+    }
+    .proof-stage.is-changing img {
+      opacity: .18;
+      transform: scale(.985);
+    }
+    .proof-thumbs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .proof-thumb {
+      display: grid;
+      min-width: 0;
+      grid-template-rows: 43px 1fr;
+      gap: 4px;
+      padding: 4px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: rgba(248, 251, 255, .5);
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+    .proof-thumb:hover,
+    .proof-thumb.active {
+      border-color: var(--blue);
+      background: rgba(255, 255, 255, .92);
+      color: var(--deep);
+    }
+    .proof-thumb img {
+      display: block;
+      width: 100%;
+      height: 43px;
+      object-fit: cover;
+      object-position: top;
+    }
+    .proof-thumb span {
+      overflow: hidden;
+      font-size: 7px;
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .focus-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 320px;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+    .focus-panel {
+      display: flex;
+      flex-direction: column;
+      padding: 28px 28px 24px 0;
+    }
+    .focus-panel + .focus-panel { padding-left: 28px; border-left: 1px solid var(--line); }
+    .focus-panel small { color: var(--blue); font-size: 8px; font-weight: 700; }
+    .focus-panel h3 {
+      margin: auto 0 20px;
+      color: var(--deep);
+      font-size: clamp(25px, 3vw, 40px);
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .focus-panel p {
+      min-height: 62px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.85;
+    }
+    .focus-note {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 24px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.8;
+    }
+    .focus-note b {
+      color: var(--blue);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .offer-layout {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      gap: 36px;
+      height: 100%;
+    }
+    .offer-menu {
+      overflow: hidden;
+      border-top: 1px solid var(--ink);
+    }
+    .offer-choice {
+      display: grid;
+      grid-template-columns: 30px 1fr 18px;
+      width: 100%;
+      gap: 10px;
+      align-items: center;
+      padding: 16px 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+    .offer-choice span { color: var(--blue); font-size: 8px; }
+    .offer-choice b { font-size: 13px; font-weight: 600; }
+    .offer-choice i { font-style: normal; transition: transform 180ms ease; }
+    .offer-choice:hover i,
+    .offer-choice.active i { transform: translateX(4px); }
+    .offer-choice.active b { color: var(--blue); }
+    .offer-detail {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: flex-start;
+      max-height: 100%;
+      overflow: auto;
+      padding: 28px;
+      background: #e4f0fb;
+      scrollbar-width: thin;
+      scrollbar-color: #9bb9da transparent;
+    }
+    .offer-detail::-webkit-scrollbar { width: 4px; }
+    .offer-detail::-webkit-scrollbar-thumb { background: #9bb9da; }
+    .offer-detail small { color: var(--blue); font-size: 8px; font-weight: 700; }
+    .offer-detail h3 { margin: 12px 0 14px; font-size: 30px; font-weight: 650; }
+    .offer-detail p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.85; }
+    .offer-fit {
+      margin-top: 16px;
+      padding: 11px 12px;
+      background: rgba(255, 255, 255, .34);
+    }
+    .offer-fit > b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--blue);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .offer-fit ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .offer-fit li {
+      position: relative;
+      padding: 5px 0 5px 10px;
+      border-top: 1px solid rgba(25, 53, 86, .12);
+      color: var(--deep);
+      font-size: 8px;
+      line-height: 1.55;
+    }
+    .offer-fit li::before {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--blue);
+      content: "";
+    }
+    .offer-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 20px;
+      border-top: 1px solid rgba(25, 53, 86, .25);
+    }
+    .offer-step {
+      min-width: 0;
+      padding: 12px 10px 0 0;
+    }
+    .offer-step + .offer-step {
+      padding-left: 10px;
+      border-left: 1px solid rgba(25, 53, 86, .14);
+    }
+    .offer-step b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--blue);
+      font-size: 8px;
+    }
+    .offer-step span {
+      color: var(--deep);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+    .offer-note {
+      margin-top: 12px !important;
+      font-size: 8px !important;
+      opacity: .72;
+    }
+    .offer-price-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(25, 53, 86, .25);
+    }
+    .offer-price-row > span {
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 650;
+    }
+    .offer-price {
+      color: var(--deep);
+      white-space: nowrap;
+    }
+    .offer-price small {
+      margin-right: 2px;
+      color: var(--deep);
+      font-size: 11px;
+    }
+    .offer-price strong {
+      font-size: 28px;
+      font-weight: 650;
+    }
+    .offer-price em {
+      margin-left: 5px;
+      color: var(--muted);
+      font-size: 9px;
+      font-style: normal;
+      font-weight: 500;
+    }
+    .offer-detail.partner-mode,
+    .offer-detail.program-mode {
+      justify-content: flex-start;
+      max-height: 100%;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #9bb9da transparent;
+    }
+    .offer-detail.partner-mode::-webkit-scrollbar,
+    .offer-detail.program-mode::-webkit-scrollbar { width: 4px; }
+    .offer-detail.partner-mode::-webkit-scrollbar-thumb,
+    .offer-detail.program-mode::-webkit-scrollbar-thumb { background: #9bb9da; }
+    .partner-switch {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 16px;
+      border-top: 1px solid rgba(25, 53, 86, .28);
+      border-bottom: 1px solid rgba(25, 53, 86, .28);
+    }
+    .partner-tab {
+      position: relative;
+      min-width: 0;
+      padding: 10px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      text-align: center;
+      cursor: pointer;
+      transition: color 180ms ease, background 180ms ease;
+    }
+    .partner-tab + .partner-tab {
+      border-left: 1px solid rgba(25, 53, 86, .18);
+    }
+    .partner-tab:hover,
+    .partner-tab.active {
+      background: rgba(255, 255, 255, .32);
+      color: var(--blue);
+    }
+    .partner-tab.active::after {
+      position: absolute;
+      right: 14px;
+      bottom: -1px;
+      left: 14px;
+      height: 2px;
+      background: var(--blue);
+      content: "";
+    }
+    .partner-inline {
+      margin-top: 16px;
+    }
+    .partner-inline > small {
+      display: block;
+      margin-bottom: 5px;
+    }
+    .partner-inline h4 {
+      margin: 0 0 7px;
+      color: var(--deep);
+      font-size: 20px;
+      font-weight: 650;
+    }
+    .partner-inline > p {
+      font-size: 9px;
+      line-height: 1.7;
+    }
+    .partner-audience {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-left: 2px solid var(--blue);
+      background: rgba(255, 255, 255, .28);
+    }
+    .partner-audience b {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--blue);
+      font-size: 8px;
+    }
+    .partner-audience p {
+      font-size: 8px;
+      line-height: 1.55;
+    }
+    .partner-inline-benefits {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(25, 53, 86, .28);
+    }
+    .partner-inline-benefit + .partner-inline-benefit {
+      padding-left: 16px;
+      border-left: 1px solid var(--line);
+    }
+    .partner-inline-benefit h5 {
+      margin: 0 0 7px;
+      color: var(--blue);
+      font-size: 8px;
+      font-weight: 700;
+    }
+    .partner-inline-benefit ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .partner-inline-benefit li {
+      position: relative;
+      padding: 6px 0 6px 10px;
+      border-top: 1px solid var(--line);
+      color: var(--deep);
+      font-size: 8px;
+      line-height: 1.55;
+    }
+    .partner-inline-benefit li::before {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--blue);
+      content: "";
+    }
+    .program-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: end;
+      margin-top: 16px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(25, 53, 86, .28);
+      border-bottom: 1px solid rgba(25, 53, 86, .28);
+    }
+    .program-format b {
+      display: block;
+      color: var(--deep);
+      font-size: 9px;
+      line-height: 1.55;
+    }
+    .program-format span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.45;
+    }
+    .program-price {
+      color: var(--deep);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .program-price strong {
+      font-size: 24px;
+      font-weight: 650;
+    }
+    .program-price em {
+      margin-left: 4px;
+      color: var(--muted);
+      font-size: 8px;
+      font-style: normal;
+    }
+    .program-outcome {
+      margin-top: 13px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, .34);
+    }
+    .program-outcome b {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--blue);
+      font-size: 8px;
+    }
+    .program-outcome p {
+      color: var(--deep);
+      font-size: 8px;
+      line-height: 1.6;
+    }
+    .program-agenda {
+      margin-top: 14px;
+      border-top: 1px solid rgba(25, 53, 86, .28);
+    }
+    .program-day {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .program-day > b {
+      color: var(--blue);
+      font-size: 8px;
+      line-height: 1.5;
+    }
+    .program-day h4 {
+      margin: 0 0 3px;
+      color: var(--deep);
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .program-day p {
+      font-size: 8px;
+      line-height: 1.55;
+    }
+    .program-note {
+      margin-top: 10px !important;
+      font-size: 8px !important;
+      opacity: .76;
+    }
+    .final-page {
+      display: grid;
+      height: 100%;
+      align-content: center;
+    }
+    .final-page h3 {
+      max-width: 650px;
+      margin: 0;
+      font-size: clamp(32px, 4.4vw, 66px);
+      font-weight: 650;
+      line-height: 1.18;
+    }
+    .final-page p {
+      max-width: 560px;
+      margin: 28px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+    .close-inside {
+      justify-self: start;
+      margin-top: 38px;
+      padding: 11px 0;
+      border: 0;
+      border-bottom: 1px solid var(--ink);
+      background: transparent;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .cover-copy { left: 28px; width: 240px; }
+      .finish-copy { right: 28px; width: 240px; }
+      .reader-layout { width: 92vw; height: min(720px, 76vh); }
+      .reader-book { grid-template-columns: 34% 66%; }
+      .reader-book::after { left: 34%; }
+      .chapter-nav button span { display: none; }
+      .left-page, .right-page { padding: 30px; }
+      .chapter-number { font-size: 84px; }
+      .left-page h2 { font-size: 28px; }
+      .left-page h2.long-title { font-size: 24px; }
+      .belief { grid-template-columns: 36px 1fr; }
+      .belief p { grid-column: 2; }
+      .belief-list.beliefs-six .belief { grid-template-columns: 36px 1fr; }
+      .belief-list.beliefs-six .belief p { grid-column: 2; }
+    }
+
+    @media (max-width: 680px) {
+      .experience { min-height: 580px; }
+      .topbar { height: 58px; padding: 0 18px; }
+      .top-hint { display: none; }
+      .cover-copy {
+        top: 100px;
+        right: 24px;
+        left: 24px;
+        width: auto;
+        text-align: center;
+        transform: none;
+      }
+      .cover-copy h1 { font-size: 28px; }
+      .cover-copy p { display: none; }
+      .finish-copy {
+        top: auto;
+        right: 24px;
+        bottom: 46px;
+        left: 24px;
+        width: auto;
+        text-align: center;
+        transform: none;
+      }
+      .finish-copy h2 { font-size: 27px; }
+      .closed-book-wrap { width: 280px; height: 310px; transform: translateY(32px); }
+      .closed-book { width: 150px; height: 202px; }
+      .cover-name { top: 38px; left: 16px; font-size: 31px; }
+      .cover-description { top: 74px; left: 17px; font-size: 8px; }
+      .cover-route { right: 13px; bottom: 38px; left: 17px; }
+      .open-caption { bottom: 10px; }
+      .reader-layout { width: 92vw; height: 76vh; max-height: 690px; }
+      .reader-book {
+        grid-template-rows: 31% 69%;
+        grid-template-columns: 1fr;
+      }
+      .reader-book::after {
+        top: 31%;
+        right: 0;
+        bottom: auto;
+        left: 0;
+        width: auto;
+        height: 14px;
+        transform: translateY(-50%);
+      }
+      .left-page {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0 22px;
+        padding: 22px;
+        border-radius: 5px 5px 0 0;
+      }
+      .chapter-kicker { grid-column: 1 / -1; }
+      .chapter-number { grid-row: 2 / 4; margin: auto 0; font-size: 68px; }
+      .left-page h2 { align-self: end; margin: 0 0 6px; font-size: 25px; }
+      .left-page h2.long-title { font-size: 20px; }
+      .left-page p { font-size: 10px; line-height: 1.6; }
+      .left-footer { display: none; }
+      .right-page { padding: 24px; border-radius: 0 0 5px 5px; }
+      .chapter-nav { top: -34px; }
+      .chapter-nav button { min-width: 28px; justify-content: center; padding: 6px; }
+      .reader-controls { bottom: -48px; }
+      .control { height: 34px; padding: 0 10px; }
+      .control span { display: none; }
+      .body-title { font-size: 25px; }
+      .intro-title { font-size: 22px; }
+      .intro-title span { white-space: normal; }
+      .intro-title .intro-question { white-space: nowrap; }
+      .intro-title em { display: block; }
+      br.mobile-break { display: block; }
+      .body-copy { font-size: 11px; }
+      .identity-lines { grid-template-columns: 1fr; margin-top: 28px; }
+      .identity-lines.four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 22px;
+      }
+      .identity-lines div,
+      .identity-lines div + div {
+        min-height: auto;
+        padding: 12px 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .identity-lines.four div,
+      .identity-lines.four div + div {
+        min-height: 96px;
+        padding: 12px 10px 12px 0;
+        border-right: 1px solid var(--line);
+      }
+      .identity-lines.four div:nth-child(even) {
+        padding-right: 0;
+        padding-left: 12px;
+        border-right: 0;
+      }
+      .identity-lines.four div:nth-child(n + 3) { border-bottom: 0; }
+      .belief { padding: 14px 0; gap: 10px; }
+      .belief h3 { font-size: 13px; }
+      .belief p { font-size: 10px; }
+      .belief-list.beliefs-six .belief {
+        grid-template-columns: 28px 1fr;
+        gap: 8px;
+        padding: 10px 0;
+      }
+      .belief-list.beliefs-six .belief h3 { font-size: 13px; }
+      .belief-list.beliefs-six .belief p {
+        grid-column: 2;
+        font-size: 10px;
+        line-height: 1.55;
+      }
+      .belief-page,
+      .focus-page {
+        min-height: 0;
+        align-content: start;
+      }
+      .metrics { grid-template-columns: 1fr 1fr 1fr; }
+      .metric, .metric + .metric { min-height: 110px; padding: 14px 8px; }
+      .metric strong { margin-bottom: 10px; font-size: 32px; }
+      .metric-highlight strong { font-size: 43px; }
+      .metric span { font-size: 8px; }
+      .journey-row { grid-template-columns: 48px 1fr; }
+      .journey-row span:last-child { grid-column: 2; }
+      .brand-proof { min-height: 520px; }
+      .proof-heading { align-items: start; gap: 10px; }
+      .proof-heading h3 { font-size: 16px; }
+      .proof-note { grid-template-columns: 58px 1fr; gap: 12px; }
+      .proof-gallery {
+        min-height: 520px;
+        grid-template-rows: auto minmax(260px, 1fr) auto;
+      }
+      .proof-meta {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .proof-meta h3 { font-size: 17px; }
+      .proof-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .proof-thumb { grid-template-rows: 36px 1fr; }
+      .proof-thumb img { height: 36px; }
+      .focus-panels { grid-template-columns: 1fr; }
+      .focus-panel { min-height: 154px; padding: 13px 0; }
+      .focus-panel + .focus-panel { padding: 13px 0; border-top: 1px solid var(--line); border-left: 0; }
+      .focus-panel h3 { margin: auto 0 8px; font-size: 22px; }
+      .focus-note {
+        grid-template-columns: 62px 1fr;
+        gap: 10px;
+        margin-top: 10px;
+        font-size: 9px;
+        line-height: 1.55;
+      }
+      .offer-layout {
+        height: auto;
+        min-height: 100%;
+        grid-template-rows: auto auto;
+        grid-template-columns: 1fr;
+        align-content: start;
+        gap: 14px;
+      }
+      .offer-menu { overflow: visible; }
+      .offer-choice { padding: 8px 0; }
+      .offer-detail {
+        min-height: 145px;
+        max-height: none;
+        overflow: visible;
+        padding: 18px;
+      }
+      .offer-detail h3 { margin: 8px 0; font-size: 22px; }
+      .offer-fit { margin-top: 12px; }
+      .offer-steps { margin-top: 14px; }
+      .offer-step { padding-top: 9px; }
+      .offer-price-row { margin-top: 12px; padding-top: 10px; }
+      .offer-detail.partner-mode,
+      .offer-detail.program-mode {
+        max-height: none;
+        overflow: visible;
+      }
+      .partner-switch { margin-top: 12px; }
+      .partner-inline { margin-top: 13px; }
+      .partner-inline-benefits {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .partner-inline-benefit + .partner-inline-benefit {
+        padding-top: 12px;
+        padding-left: 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+      }
+      .program-meta { margin-top: 12px; }
+      .program-day { grid-template-columns: 36px minmax(0, 1fr); }
+      .final-page h3 { font-size: 34px; }
+      .final-page p { margin-top: 18px; font-size: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">米</span><span>大米的世界</span></div>
+    <div class="top-hint">移动鼠标感受书的层次 · 使用 ← → 翻页</div>
+  </header>
+
+  <main class="experience" id="experience">
+    <section class="cover-scene">
+      <div class="cover-copy">
+        <small>HELLO, MY FRIEND</small>
+        <h1>嗨，你好，朋友。<br>我是大米。</h1>
+        <p>理性和感性都是我。喜欢研究事情背后的底层逻辑，也喜欢把复杂的事情简单做。这里没有标准答案，只有一个真实、具体、仍在生长中的我。</p>
+      </div>
+
+      <div class="closed-book-wrap" id="closedBookWrap">
+        <button class="closed-book" id="openBook" type="button" aria-label="打开大米的个人使用手册">
+          <span class="book-back"></span>
+          <span class="book-pages"></span>
+          <span class="book-cover">
+            <span class="cover-label">A PERSONAL USER MANUAL</span>
+            <span class="cover-name">DEMI</span>
+            <span class="cover-description">一份关于大米的<br>个人使用手册</span>
+            <span class="cover-route">认识&nbsp;&nbsp;/&nbsp;&nbsp;理解&nbsp;&nbsp;/&nbsp;&nbsp;同行</span>
+            <span class="cover-edition">VOL. 01 / 2026</span>
+          </span>
+        </button>
+        <p class="open-caption">点击，打开这本书 <span aria-hidden="true">↘</span></p>
+      </div>
+
+      <div class="finish-copy">
+        <small>END, FOR NOW</small>
+        <h2>认识到这里，<br>故事才刚刚开始。</h2>
+        <p>这本书会持续更新，就像我正在做的事业一样。</p>
+      </div>
+    </section>
+
+    <section class="reader-scene" id="readerScene" aria-hidden="true">
+      <div class="reader-layout">
+        <nav class="chapter-nav" id="chapterNav" aria-label="手册章节"></nav>
+
+        <div class="reader-book" id="readerBook">
+          <aside class="left-page">
+            <div class="chapter-kicker">
+              <span id="chapterKicker">CHAPTER 01</span>
+              <span>DAMI / 2026</span>
+            </div>
+            <span class="chapter-number" id="chapterNumber">01</span>
+            <div>
+              <h2 id="chapterTitle">我是谁</h2>
+              <p id="chapterLead"></p>
+            </div>
+            <div class="left-footer">
+              <span>PERSONAL USER MANUAL</span>
+              <span id="leftPageCount">01 / 06</span>
+            </div>
+          </aside>
+
+          <article class="right-page">
+            <div class="chapter-body" id="chapterBody"></div>
+          </article>
+          <div class="turn-sheet" id="turnSheet" aria-hidden="true"></div>
+        </div>
+
+        <div class="reader-controls">
+          <span class="page-count" id="pageCount">01 / 06</span>
+          <div class="control-group">
+            <button class="control" id="prevPage" type="button" aria-label="上一章">
+              <b aria-hidden="true">←</b><span>上一章</span>
+            </button>
+            <button class="control" id="nextPage" type="button" aria-label="下一章">
+              <span id="nextLabel">下一章</span><b aria-hidden="true">→</b>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const chapters = [
+      {
+        nav: "导读",
+        title: "嗨，我是大米",
+        lead: "INTP-A，太阳天秤，从小搞艺术的理科生。理性和感性，都是我。",
+        body: `
+          <div>
+            <p class="body-kicker">ME, IN A FEW WORDS</p>
+            <h3 class="body-title intro-title">
+              <span class="intro-question">如果一定要用几个词介绍自己，</span>
+              <span>大概是：<em>自我、新鲜感、热爱、<br class="mobile-break">执行力。</em></span>
+            </h3>
+            <p class="body-copy">
+              比起相信命运，我更相信自己。喜欢研究一件事情背后的底层逻辑，
+              也相信很多答案，只有真正去做以后才会出现。
+            </p>
+            <p class="body-copy">
+              我其实不是典型的长期主义者。我需要新鲜感、挑战和有趣，
+              但对真正热爱的事情又很有耐心：从 7 岁画画到 22 岁，
+              从 2019 年做短视频到现在。对我来说，长期不是硬撑，是一直有生命力地往前走。
+            </p>
+            <div class="identity-lines four">
+              <div><strong>自我</strong><span>不把人生交给命运，也不把选择交给别人。</span></div>
+              <div><strong>新鲜感</strong><span>需要挑战，也需要有趣，这是我保持生命力的方式。</span></div>
+              <div><strong>热爱</strong><span>喜欢的事可以做很久，时间不会让我觉得辛苦。</span></div>
+              <div><strong>执行力</strong><span>路是走出来的。先做，再在行动里不断修正。</span></div>
+            </div>
+          </div>`
+      },
+      {
+        nav: "我相信",
+        title: "热爱，才能热卖",
+        lead: "希望你看完这些，不只更认识我，也能更相信自己。",
+        body: `
+          <div class="belief-page">
+            <p class="body-kicker">WHAT I BELIEVE / FOR YOU</p>
+            <div class="belief-list beliefs-six">
+              <article class="belief"><span>01</span><h3>热爱，才能热卖</h3><p>真正的热爱，不只让你愿意开始，也会让你在没人催促、暂时没有回报时，依然愿意把事情做好。被动消耗心力，主动才会长出能力。</p></article>
+              <article class="belief"><span>02</span><h3>完成，就是当下的完美</h3><p>完美不是一个等待抵达的终点，而是你在当下的认知和能力里，真诚做出的最好答案。先让它发生，成长才有下一次落脚的地方。</p></article>
+              <article class="belief"><span>03</span><h3>允许自己“盲目自信”一次</h3><p>创业很多时候，是在结果出现以前先相信自己。它不是拒绝现实，而是在无人理解时仍敢为判断下注，也敢为结果负责。</p></article>
+              <article class="belief"><span>04</span><h3>别把自己活成一台工具</h3><p>AI 可以替代重复，却替代不了一个人真实地活过、爱过、感受过。技术真正的意义，是让人重新拥有生活、判断和创造。</p></article>
+              <article class="belief"><span>05</span><h3>做能为明天留下东西的事</h3><p>值得长期做的事，今天付出的力气不会只停在今天。钱是结果，能力、认知、判断和心性，才是时间真正带不走的复利。</p></article>
+              <article class="belief"><span>06</span><h3>专注当下，小满即可</h3><p>别要求今天浇水，今天就开花。很多成长发生在看不见的地方；把眼前这一步走稳，允许结果晚一点来，也是一种智慧。</p></article>
+            </div>
+          </div>`
+      },
+      {
+        nav: "我做过",
+        title: "所有方法，都来自我亲自下场",
+        lead: "不是先讲课，再找案例；是先把生意做出来，再把经验讲清楚。",
+        body: `
+          <div>
+            <p class="body-kicker">BUILT IN REAL BUSINESS</p>
+            <div class="metrics">
+              <div class="metric"><strong class="count" data-target="6">0</strong><span>年短视频电商<br>实战经验</span></div>
+              <div class="metric metric-highlight"><strong><span class="count" data-target="70">0</span><em>+</em></strong><span>达人独立<br>孵化案例</span></div>
+              <div class="metric"><strong>千万</strong><span>自营店铺与达人矩阵<br>单月 GMV 规模</span></div>
+            </div>
+            <div class="journey-list">
+              <div class="journey-row"><b>01</b><span>品牌代运营</span><span>与多类消费品牌合作，参与美妆品牌生意增长</span></div>
+              <div class="journey-row"><b>02</b><span>自营电商</span><span>内衣首月 GMV 200 万+；家居服第二个月月销千万；新锐美妆第一周 GMV 30 万，核心增长均来自短视频</span></div>
+              <div class="journey-row"><b>03</b><span>MCN 实战</span><span>单人孵化 70+ 达人，第二季度做到单月 GMV 千万</span></div>
+              <div class="journey-row"><b>NOW</b><span>长期事业</span><span>私域食养品牌 × 食养 IP × 中医 IP 全案孵化</span></div>
+            </div>
+          </div>`
+      },
+      {
+        nav: "合作品牌",
+        title: "合作过的品牌，是我商业训练的起点",
+        lead: "这些只是其中一部分。不同品牌、不同品类，让我更早学会对真实的生意结果负责。",
+        body: `
+          <div class="brand-proof">
+            <div class="proof-heading">
+              <h3>从品牌代运营开始，<br>理解产品、内容与增长如何发生。</h3>
+              <span>SELECTED BRAND EXPERIENCE</span>
+            </div>
+            <figure class="brand-frame">
+              <img src="./assets/case-brand-logos.png" alt="大米曾合作过的部分消费品牌标志">
+            </figure>
+            <p class="proof-note">
+              <b>WHY IT MATTERS</b>
+              <span>品牌教会我的，不只是把内容做得好看，而是让每一次表达都回到产品、用户和生意本身。后来做自营、做达人、做 IP，这套判断一直都在。</span>
+            </p>
+          </div>`
+      },
+      {
+        nav: "结果现场",
+        title: "不是讲过，是做过",
+        lead: "每一条方法，都能在真实业务里找到它的来处。",
+        body: `
+          <div class="proof-gallery">
+            <div class="proof-meta" aria-live="polite">
+              <h3 id="proofTitle"></h3>
+              <p id="proofCaption"></p>
+            </div>
+            <figure class="proof-stage" id="proofStage">
+              <img id="proofImage" src="" alt="">
+            </figure>
+            <div class="proof-thumbs" aria-label="实战案例索引">
+              <button class="proof-thumb active" type="button" data-proof="0"><img src="./assets/case-mcn-ranking.jpg" alt=""><span>达人带货榜单</span></button>
+              <button class="proof-thumb" type="button" data-proof="1"><img src="./assets/case-video-661w.jpg" alt=""><span>单条 661.2 万播放</span></button>
+              <button class="proof-thumb" type="button" data-proof="2"><img src="./assets/case-moments-2023-team.jpg" alt=""><span>服饰首播现场</span></button>
+              <button class="proof-thumb" type="button" data-proof="3"><img src="./assets/case-moments-2023-999w.jpg" alt=""><span>3 小时破 10 万</span></button>
+              <button class="proof-thumb" type="button" data-proof="4"><img src="./assets/case-moments-2024-category-first.jpg" alt=""><span>7 天类目第一</span></button>
+              <button class="proof-thumb" type="button" data-proof="5"><img src="./assets/case-moments-2025-orders.jpg" alt=""><span>一早 2000 单</span></button>
+            </div>
+          </div>`
+      },
+      {
+        nav: "我在做",
+        title: "把过去的能力，放⁠进更长期的事业",
+        lead: "大健康是我选择的长期事业，AI 是把经验变成系统的杠杆。",
+        body: `
+          <div class="focus-page">
+            <p class="body-kicker">RIGHT NOW</p>
+            <div class="focus-panels">
+              <article class="focus-panel">
+                <small>01 / HEALTH BUSINESS</small>
+                <h3>私域大健康<br>食养品牌</h3>
+                <p>把药材变成方案，把养生变成日常；也帮助想低成本创业的女性，长出一项能真正带走的能力。</p>
+              </article>
+              <article class="focus-panel">
+                <small>02 / HEALTH INCUBATION</small>
+                <h3>大健康项目<br>全案孵化</h3>
+                <p>面向个人 IP、专业从业者与线下门店，搭建公域获客、私域变现和 AI 内容系统。</p>
+              </article>
+            </div>
+            <p class="focus-note"><b>AI / LEVER</b><span>让 AI 接住重复的工作，把人的时间留给判断、原创，以及真实地生活和感受。</span></p>
+          </div>`
+      },
+      {
+        nav: "与我合作",
+        title: "找到适合你的连接入口",
+        lead: "不是所有人都需要同一种产品，先找到此刻最适合你的那一种关系。",
+        body: `
+          <div class="offer-layout">
+            <div class="offer-menu">
+              <button class="offer-choice active" data-offer="0"><span>01</span><b>食养调理</b><i>→</i></button>
+              <button class="offer-choice" data-offer="1"><span>02</span><b>食养品牌合作</b><i>→</i></button>
+              <button class="offer-choice" data-offer="2"><span>03</span><b>付费成长社群</b><i>→</i></button>
+              <button class="offer-choice" data-offer="3"><span>04</span><b>线上 7 天训练营</b><i>→</i></button>
+              <button class="offer-choice" data-offer="4"><span>05</span><b>线下工作坊</b><i>→</i></button>
+            </div>
+            <div class="offer-detail" id="offerDetail"></div>
+          </div>`
+      },
+      {
+        nav: "尾声",
+        title: "先认识，再决定是否同行",
+        lead: "比认识更重要的，是彼此认同。",
+        body: `
+          <div class="final-page">
+            <p class="body-kicker">END, FOR NOW</p>
+            <h3>我能给你的，<br>不只是一份经验。</h3>
+            <p>还有经过真实业务验证的判断、一套能落到行动的方法，以及对长期价值的共同相信。</p>
+            <button class="close-inside" type="button" data-close-book>合上这本书&nbsp;&nbsp;→</button>
+          </div>`
+      }
+    ];
+
+    const offers = [
+      {
+        tag: "PERSONAL NOURISHMENT",
+        title: "食养调理",
+        copy: "从一张清晰舌象开始，了解自己的体质倾向，并得到更适合当下状态的日常食养建议。",
+        content: `
+          <div class="offer-fit">
+            <b>更适合这样的你</b>
+            <ul>
+              <li>正处于亚健康状态，经常疲惫、睡眠不稳、脾胃不适或气色反复，却不知道该从哪里调起。</li>
+              <li>想先看懂自己的体质与舌象，不想再盲目跟着别人进补。</li>
+              <li>需要一份贴近日常、容易执行，也能长期坚持的食养建议。</li>
+            </ul>
+          </div>
+          <div class="offer-steps">
+            <div class="offer-step"><b>01</b><span>拍摄舌象</span></div>
+            <div class="offer-step"><b>02</b><span>辨识体质</span></div>
+            <div class="offer-step"><b>03</b><span>获得食养方案</span></div>
+          </div>
+          <p class="offer-note">用于日常健康管理，不替代专业医疗诊断。</p>`
+      },
+      {
+        tag: "BRAND PARTNERSHIP",
+        title: "食养品牌合作",
+        copy: "适合认可食养理念、看好大健康赛道，并希望从自用分享逐步走向长期事业的人。",
+        content: `
+          <div class="offer-fit">
+            <b>更适合这样的你</b>
+            <ul>
+              <li>认可食养理念，愿意先从自己真实使用、真实分享开始。</li>
+              <li>手里已有私域、社群、门店或个人影响力，想增加一条大健康业务线。</li>
+              <li>想低成本进入食养赛道，同时需要产品、专业知识与经营支持。</li>
+            </ul>
+          </div>
+          <div class="partner-switch" role="group" aria-label="食养品牌合作身份切换">
+            <button class="partner-tab active" type="button" data-partner="shop" aria-pressed="true">食养店主</button>
+            <button class="partner-tab" type="button" data-partner="principal" aria-pressed="false">食养主理人</button>
+          </div>
+          <div class="partner-inline" id="partnerInline" aria-live="polite"></div>`
+      },
+      {
+        tag: "PRIVATE COMMUNITY",
+        title: "团队 AI 化经验社群",
+        copy: "基于我正在推进的团队与项目 AI 化，持续分享真实尝试、跑通过的 Skill、踩过的坑和判断变化。这里没有需要追着学的固定课程，只有正在发生的一线经验，以及可以直接带回自己业务里的参考。",
+        content: `
+          <div class="offer-fit">
+            <b>更适合这样的你</b>
+            <ul>
+              <li>正在创业、做项目或带团队，想知道 AI 到底怎样进入真实业务。</li>
+              <li>不想从零研究所有工具，更希望直接参考跑通过的 Skill 与工作流。</li>
+              <li>比起系统上课，更想持续看到一线实践、判断变化，并随时交流具体问题。</li>
+            </ul>
+          </div>
+          <div class="offer-steps">
+            <div class="offer-step"><b>01 / 实践</b><span>我正在做什么、测试什么，团队与项目如何一步步接入 AI。</span></div>
+            <div class="offer-step"><b>02 / 复用</b><span>不定期分享剪辑、文案等现成 Skill，以及已经跑通的工作流。</span></div>
+            <div class="offer-step"><b>03 / 交流</b><span>分享踩坑、判断与思考；有具体问题，也可以直接在群里问我。</span></div>
+          </div>
+          <p class="offer-note">不设固定课程表。只分享真正做过、想明白，并且值得复用的东西。</p>
+          <div class="offer-price-row">
+            <span>真实实践 · 经验持续更新</span>
+            <div class="offer-price"><small>¥</small><strong>399</strong><em>/ 3个月</em></div>
+          </div>`
+      },
+      {
+        tag: "ONLINE CAMP / 7 DAYS",
+        title: "公域获客 × 私域成交 7 天实战营",
+        copy: "7 个晚上，不把短视频、朋友圈、社群和 AI 拆成四门课，而是围绕一个真实项目，把“被看见—被信任—被选择—被复购”完整跑一遍。",
+        content: `
+          <div class="offer-fit">
+            <b>更适合这样的你</b>
+            <ul>
+              <li>有产品、服务或专业能力，但定位、表达和内容方向一直说不清楚。</li>
+              <li>发过内容却没有稳定获客，或已经加到私域，却不知道怎样建立信任和成交。</li>
+              <li>个人或项目还在起步期，愿意连续 7 天行动，先跑通一条最小业务闭环。</li>
+            </ul>
+          </div>
+          <div class="program-meta">
+            <div class="program-format">
+              <b>7 晚直播训练 + 1 个月社群答疑</b>
+              <span>每天完成一个关键动作，结营形成自己的最小业务闭环。</span>
+            </div>
+            <div class="program-price"><strong>¥5,988</strong><em>/ 期</em></div>
+          </div>
+          <div class="program-outcome">
+            <b>结营带走</b>
+            <p>一张个人商业闭环图、一套 30 天内容方向、一条公转私路径、一套朋友圈与社群销售框架，以及可持续迭代的 AI 工作流。</p>
+          </div>
+          <div class="program-agenda">
+            <div class="program-day"><b>DAY 01</b><div><h4>先把生意说清楚</h4><p>目标用户、核心问题、主推产品与差异化位置。</p></div></div>
+            <div class="program-day"><b>DAY 02</b><div><h4>让别人一眼记住你</h4><p>IP 定位、人设表达、内容支柱与个人故事。</p></div></div>
+            <div class="program-day"><b>DAY 03</b><div><h4>做能带来结果的短视频</h4><p>选题、脚本、拍摄、开头留人与转化入口。</p></div></div>
+            <div class="program-day"><b>DAY 04</b><div><h4>用 AI 把内容效率提起来</h4><p>把选题、文案、剪辑与复盘做成可复用的 Skill 和工作流。</p></div></div>
+            <div class="program-day"><b>DAY 05</b><div><h4>从公域把人带回来</h4><p>抖音、小红书获客内容、引流钩子与私域承接路径。</p></div></div>
+            <div class="program-day"><b>DAY 06</b><div><h4>朋友圈与咨询成交</h4><p>信任内容、咨询判断、销售表达与异议处理。</p></div></div>
+            <div class="program-day"><b>DAY 07</b><div><h4>让社群与复购持续发生</h4><p>社群节奏、用户分层、销售转化、复购设计与 30 天行动计划。</p></div></div>
+          </div>`
+      },
+      {
+        tag: "IN-PERSON WORKSHOP / 3 DAYS",
+        title: "公域 × 私域 × AI 商业增长工作坊",
+        copy: "带着真实项目和真实问题来。3 天里一边讲、一边拆、一边现场改，把产品、内容、流量、成交和团队协同放回同一张经营地图。",
+        content: `
+          <div class="offer-fit">
+            <b>更适合这样的你</b>
+            <ul>
+              <li>已经有产品、门店、项目或团队，但增长依赖个人经验，业务链路比较零散。</li>
+              <li>做过内容、流量或私域，却没有把获客、成交、复购和团队效率真正串起来。</li>
+              <li>是项目负责人或关键决策者，愿意带着真实数据和问题来，落地接下来 90 天。</li>
+            </ul>
+          </div>
+          <div class="program-meta">
+            <div class="program-format">
+              <b>3 天线下共创 + 3 个月社群答疑</b>
+              <span>适合已有产品、门店、项目或团队，希望系统解决增长问题的人。</span>
+            </div>
+            <div class="program-price"><strong>¥12,800</strong><em>/ 人</em></div>
+          </div>
+          <div class="program-outcome">
+            <b>3 天完成</b>
+            <p>一页增长战略图、IP 与内容系统、公域引流路径、私域成交复购 SOP、团队 AI 化任务清单，以及一份可执行的 90 天行动计划。</p>
+          </div>
+          <div class="program-agenda">
+            <div class="program-day"><b>DAY 01</b><div><h4>把项目与人讲清楚</h4><p>真实项目诊断；用户、产品、价格与成交逻辑；IP 定位、表达主线与产品梯度。</p></div></div>
+            <div class="program-day"><b>DAY 02</b><div><h4>搭出公域获客与 AI 内容系统</h4><p>短视频与小红书选题、脚本和转化；公转私路径；内容 Skill、工作流与团队协同。</p></div></div>
+            <div class="program-day"><b>DAY 03</b><div><h4>搭出私域成交与复购系统</h4><p>朋友圈、社群、咨询成交、用户分层、复购设计、数据复盘与 90 天增长节奏。</p></div></div>
+          </div>
+          <p class="program-note">现场以真实项目为练习对象，重点内容当场讨论、修改并形成方案；课后进入 3 个月社群持续答疑与阶段复盘。</p>`
+      }
+    ];
+
+    const partnerPrograms = {
+      shop: {
+        eyebrow: "PARTNER 01 / SHOP OWNER",
+        title: "食养店主",
+        intro: "适合想从自用、分享和轻量零售开始，逐步建立食养认知与私域经营能力的人。",
+        growth: [
+          "中医九大体质课程",
+          "中医舌诊辨证课程",
+          "小红书图文引流课程",
+          "私域 IP 变现系列课程：朋友圈打造、销售技巧、社群运营与招商特训"
+        ],
+        income: [
+          "价值 3380 的消费积分",
+          "自用全产品享 7 折，福利品除外",
+          "零售卖货享 30% 佣金",
+          "售出店主卡，享 500 元现金奖励"
+        ]
+      },
+      principal: {
+        eyebrow: "PARTNER 02 / BUSINESS PRINCIPAL",
+        title: "食养主理人",
+        intro: "适合希望长期经营食养事业、建设个人影响力并逐步发展团队的人。",
+        growth: [
+          "中医九大体质与舌诊辨证课程",
+          "中医食养调理师三天两夜线下课",
+          "全域食养 IP 博主孵化与陪跑",
+          "高阶私域 IP 变现、领导力管理与联创一对一事业规划",
+          "每月 5+ 次深度复盘会议"
+        ],
+        income: [
+          "价值 31800 的消费积分，可自用、零售或置换店主卡",
+          "自用全产品享 6 折，福利品除外；零售卖货享 40% 佣金",
+          "售出店主卡享 1000 元现金奖励，并享旗下店主 10% 业绩提成",
+          "旗下店主售出店主卡，享 500 元现金奖励",
+          "售出主理人卡享 3000 元现金奖励，并享直属主理人 5% 业绩提成",
+          "招募手作系列学员享 1500 元现金奖励",
+          "大型营销活动可获得额外业绩奖励"
+        ]
+      }
+    };
+
+    const proofs = [
+      {
+        title: "达人带货榜单",
+        caption: "达人月度带货 GMV 从 24 万到 130 万+。孵化不是给建议，而是把选人、内容、复盘和成交一遍遍跑通。",
+        src: "./assets/case-mcn-ranking.jpg",
+        alt: "大米孵化达人的月度带货榜单"
+      },
+      {
+        title: "单条视频 661.2 万播放",
+        caption: "自己的账号、自己下场、自己跑出来的真实流量。对内容的理解，不只来自观察，也来自一次次发布后的反馈。",
+        src: "./assets/case-video-661w.jpg",
+        alt: "大米账号单条视频获得 661.2 万播放的记录"
+      },
+      {
+        title: "服饰首播现场",
+        caption: "2023 年的自营服饰首播记录。所谓方法论，最早都来自这些具体的人、具体的货和具体的一场场直播。",
+        src: "./assets/case-moments-2023-team.jpg",
+        alt: "大米 2023 年自营服饰首播的朋友圈记录"
+      },
+      {
+        title: "第二场直播，3 小时破 10 万",
+        caption: "当时自营服饰直播间的第二场直播，比第一场提早 3 小时完成 10 万成交。增长来自每一场结束后的及时复盘和调整。",
+        src: "./assets/case-moments-2023-999w.jpg",
+        alt: "大米自营服饰直播间第二场直播 3 小时成交破 10 万的朋友圈记录"
+      },
+      {
+        title: "短视频带货，7 天类目第一",
+        caption: "从内容流量到商品成交，最终要在平台的真实竞争里接受检验。跑到类目第一，是策略与执行共同给出的答案。",
+        src: "./assets/case-moments-2024-category-first.jpg",
+        alt: "大米短视频带货 7 天做到类目第一的朋友圈记录"
+      },
+      {
+        title: "单条短视频，一早 2000 单",
+        caption: "自己的带货账号，一条短视频在早上已经卖出 2000 单。亲自做过流量，也亲自承接过流量，才知道一条内容如何真正走到成交。",
+        src: "./assets/case-moments-2025-orders.jpg",
+        alt: "大米自己的带货账号单条短视频一早卖出 2000 单的朋友圈记录"
+      }
+    ];
+
+    const experience = document.getElementById("experience");
+    const openBook = document.getElementById("openBook");
+    const closedBookWrap = document.getElementById("closedBookWrap");
+    const readerScene = document.getElementById("readerScene");
+    const readerBook = document.getElementById("readerBook");
+    const chapterNav = document.getElementById("chapterNav");
+    const chapterKicker = document.getElementById("chapterKicker");
+    const chapterNumber = document.getElementById("chapterNumber");
+    const chapterTitle = document.getElementById("chapterTitle");
+    const chapterLead = document.getElementById("chapterLead");
+    const chapterBody = document.getElementById("chapterBody");
+    const leftPageCount = document.getElementById("leftPageCount");
+    const pageCount = document.getElementById("pageCount");
+    const prevPage = document.getElementById("prevPage");
+    const nextPage = document.getElementById("nextPage");
+    const nextLabel = document.getElementById("nextLabel");
+    const turnSheet = document.getElementById("turnSheet");
+
+    let current = 0;
+    let busy = false;
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function buildNavigation() {
+      chapterNav.innerHTML = chapters.map((chapter, index) =>
+        `<button type="button" data-chapter="${index}" aria-label="第 ${index + 1} 章：${chapter.nav}">
+          <b>${pad(index + 1)}</b><span>${chapter.nav}</span>
+        </button>`
+      ).join("");
+      chapterNav.querySelectorAll("[data-chapter]").forEach((button) => {
+        button.addEventListener("click", () => goTo(Number(button.dataset.chapter)));
+      });
+    }
+
+    function animateCounters() {
+      chapterBody.querySelectorAll(".count").forEach((node) => {
+        const target = Number(node.dataset.target);
+        const start = performance.now();
+        const duration = 760;
+        const tick = (now) => {
+          const progress = Math.min((now - start) / duration, 1);
+          node.textContent = String(Math.round(target * (1 - Math.pow(1 - progress, 3))));
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function showOffer(index) {
+      const offer = offers[index];
+      const detail = document.getElementById("offerDetail");
+      if (!detail || !offer) return;
+      detail.innerHTML = `<small>${offer.tag}</small><h3>${offer.title}</h3><p>${offer.copy}</p>${offer.content || ""}`;
+      detail.classList.toggle("partner-mode", index === 1);
+      detail.classList.toggle("program-mode", index === 3 || index === 4);
+      chapterBody.querySelectorAll(".offer-choice").forEach((button) => {
+        button.classList.toggle("active", Number(button.dataset.offer) === index);
+      });
+      if (index === 1) showPartner("shop");
+    }
+
+    function showPartner(key) {
+      const program = partnerPrograms[key];
+      const inline = document.getElementById("partnerInline");
+      if (!program || !inline) return;
+      inline.innerHTML = `
+        <small>${program.eyebrow}</small>
+        <h4>${program.title}权益</h4>
+        <div class="partner-audience">
+          <b>这条路径更适合</b>
+          <p>${program.intro}</p>
+        </div>
+        <div class="partner-inline-benefits">
+          <section class="partner-inline-benefit">
+            <h5>成长支持</h5>
+            <ul>${program.growth.map((item) => `<li>${item}</li>`).join("")}</ul>
+          </section>
+          <section class="partner-inline-benefit">
+            <h5>收益机制</h5>
+            <ul>${program.income.map((item) => `<li>${item}</li>`).join("")}</ul>
+          </section>
+        </div>`;
+      chapterBody.querySelectorAll("[data-partner]").forEach((button) => {
+        const isActive = button.dataset.partner === key;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function showProof(index) {
+      const proof = proofs[index];
+      const stage = document.getElementById("proofStage");
+      const image = document.getElementById("proofImage");
+      const title = document.getElementById("proofTitle");
+      const caption = document.getElementById("proofCaption");
+      if (!proof || !stage || !image || !title || !caption) return;
+
+      stage.classList.add("is-changing");
+      window.setTimeout(() => {
+        image.src = proof.src;
+        image.alt = proof.alt;
+        title.textContent = proof.title;
+        caption.textContent = proof.caption;
+        stage.classList.remove("is-changing");
+      }, 140);
+      chapterBody.querySelectorAll(".proof-thumb").forEach((button) => {
+        const isActive = Number(button.dataset.proof) === index;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function renderChapter(index) {
+      const chapter = chapters[index];
+      const number = pad(index + 1);
+      current = index;
+      chapterKicker.textContent = `CHAPTER ${number}`;
+      chapterNumber.textContent = number;
+      chapterTitle.textContent = chapter.title;
+      chapterTitle.classList.toggle("long-title", chapter.title.length > 7);
+      chapterLead.textContent = chapter.lead;
+      chapterBody.innerHTML = chapter.body;
+      chapterBody.scrollTop = 0;
+      leftPageCount.textContent = `${number} / ${pad(chapters.length)}`;
+      pageCount.textContent = `${number} / ${pad(chapters.length)}`;
+      prevPage.disabled = index === 0;
+      nextLabel.textContent = index === chapters.length - 1 ? "合上这本书" : "下一章";
+      nextPage.setAttribute("aria-label", index === chapters.length - 1 ? "合上这本书" : "下一章");
+      chapterNav.querySelectorAll("button").forEach((button) => {
+        button.classList.toggle("active", Number(button.dataset.chapter) === index);
+      });
+      animateCounters();
+      if (index === 4) showProof(0);
+      if (index === 6) showOffer(0);
+    }
+
+    function openManual() {
+      if (busy) return;
+      busy = true;
+      renderChapter(0);
+      experience.className = "experience opening";
+      document.body.classList.add("is-reading");
+      window.setTimeout(() => {
+        experience.className = "experience opening reveal";
+        readerScene.setAttribute("aria-hidden", "false");
+      }, 460);
+      window.setTimeout(() => {
+        experience.className = "experience reading";
+        busy = false;
+      }, 1320);
+    }
+
+    function closeManual() {
+      if (busy) return;
+      busy = true;
+      experience.className = "experience closing";
+      readerScene.setAttribute("aria-hidden", "true");
+      window.setTimeout(() => {
+        experience.className = "experience closing cover-return";
+      }, 260);
+      window.setTimeout(() => {
+        experience.className = "experience finished";
+        document.body.classList.remove("is-reading");
+        busy = false;
+      }, 980);
+    }
+
+    function goTo(index) {
+      if (busy || index < 0 || index >= chapters.length || index === current) return;
+      busy = true;
+      const direction = index > current ? "forward" : "backward";
+      turnSheet.className = `turn-sheet ${direction}`;
+      window.setTimeout(() => renderChapter(index), 540);
+      window.setTimeout(() => {
+        turnSheet.className = "turn-sheet";
+        busy = false;
+      }, 1100);
+    }
+
+    buildNavigation();
+    renderChapter(0);
+
+    closedBookWrap.addEventListener("click", openManual);
+    prevPage.addEventListener("click", () => goTo(current - 1));
+    nextPage.addEventListener("click", () => {
+      if (current === chapters.length - 1) closeManual();
+      else goTo(current + 1);
+    });
+    chapterBody.addEventListener("click", (event) => {
+      const offer = event.target.closest("[data-offer]");
+      const partner = event.target.closest("[data-partner]");
+      const proof = event.target.closest("[data-proof]");
+      const close = event.target.closest("[data-close-book]");
+      if (offer) showOffer(Number(offer.dataset.offer));
+      if (partner) showPartner(partner.dataset.partner);
+      if (proof) showProof(Number(proof.dataset.proof));
+      if (close) closeManual();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (!experience.classList.contains("reading")) return;
+      if (event.key === "ArrowRight") {
+        if (current === chapters.length - 1) closeManual();
+        else goTo(current + 1);
+      }
+      if (event.key === "ArrowLeft") goTo(current - 1);
+    });
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const tilt = (event, element, max, xName, yName) => {
+        const box = element.getBoundingClientRect();
+        const x = (event.clientX - box.left) / box.width - .5;
+        const y = (event.clientY - box.top) / box.height - .5;
+        element.style.setProperty(xName, `${(-y * max).toFixed(2)}deg`);
+        element.style.setProperty(yName, `${(x * max).toFixed(2)}deg`);
+      };
+      openBook.addEventListener("pointermove", (event) => tilt(event, openBook, 12, "--rx", "--ry"));
+      openBook.addEventListener("pointerleave", () => {
+        openBook.style.setProperty("--rx", "0deg");
+        openBook.style.setProperty("--ry", "0deg");
+      });
+      readerBook.addEventListener("pointermove", (event) => tilt(event, readerBook, 1.5, "--tilt-x", "--tilt-y"));
+      readerBook.addEventListener("pointerleave", () => {
+        readerBook.style.setProperty("--tilt-x", "0deg");
+        readerBook.style.setProperty("--tilt-y", "0deg");
+      });
+    }
+  </script>
+</body>
+</html>
