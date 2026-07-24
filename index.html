@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#315fae">
   <meta name="description" content="一份关于大米的交互式个人使用手册">
   <title>你好，我是大米。</title>
+  <link rel="preload" href="./assets/dami-blue-frost-v4.png" as="image">
   <style>
     :root {
       --white: #f8fbff;
@@ -39,7 +40,9 @@
       background: url("./assets/dami-blue-frost-v4.png") center / cover no-repeat;
       content: "";
       animation: ambient-shift 22s ease-in-out infinite alternate;
+      will-change: transform;
     }
+    body.is-reading::before { animation-play-state: paused; }
     body::after {
       position: fixed;
       inset: 0;
@@ -50,7 +53,12 @@
       transition: background 800ms ease;
     }
     body.is-reading::after { background: rgba(240, 247, 254, .26); }
-    button { color: inherit; font: inherit; }
+    button {
+      color: inherit;
+      font: inherit;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
     button:focus-visible {
       outline: 2px solid #fff;
       outline-offset: 5px;
@@ -118,8 +126,15 @@
       display: grid;
       place-items: center;
       transition:
-        opacity 820ms cubic-bezier(.22, .72, .12, 1),
-        transform 1150ms cubic-bezier(.16, .84, .18, 1);
+        opacity 420ms cubic-bezier(.22, .72, .12, 1),
+        transform 760ms cubic-bezier(.16, .84, .18, 1);
+      backface-visibility: hidden;
+    }
+    .experience.opening .cover-scene,
+    .experience.opening .reader-scene,
+    .experience.closing .cover-scene,
+    .experience.closing .reader-scene {
+      will-change: opacity, transform;
     }
     .cover-scene { z-index: 10; }
     .reader-scene {
@@ -257,7 +272,8 @@
         inset -10px 0 rgba(17, 55, 114, .12);
       transform: translateZ(2px);
       transform-origin: left center;
-      transition: transform 1180ms cubic-bezier(.16, .84, .18, 1);
+      transition: transform 760ms cubic-bezier(.16, .84, .18, 1);
+      backface-visibility: hidden;
     }
     .book-cover::before {
       position: absolute;
@@ -337,7 +353,7 @@
     .experience.opening .book-cover { transform: translateZ(2px) rotateY(-168deg); }
     .experience.opening .closed-book {
       transform: translate(-27%, -50%) scale(1.3) rotateX(1.5deg);
-      transition: transform 1180ms cubic-bezier(.16, .84, .18, 1);
+      transition: transform 760ms cubic-bezier(.16, .84, .18, 1);
     }
     .experience.closing.cover-return .book-cover {
       animation: close-cover 700ms cubic-bezier(.2, .8, .2, 1) both;
@@ -372,7 +388,8 @@
         0 9px 24px rgba(20, 55, 104, .16);
       transform: perspective(1800px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
       transform-style: preserve-3d;
-      transition: transform 320ms ease;
+      transition: transform 180ms ease-out;
+      backface-visibility: hidden;
     }
     .reader-book::after {
       position: absolute;
@@ -468,7 +485,7 @@
     }
     .chapter-body::-webkit-scrollbar { width: 4px; }
     .chapter-body::-webkit-scrollbar-thumb { background: #9bb9da; }
-    .chapter-body > * { animation: content-in 520ms ease both; }
+    .chapter-body > * { animation: content-in 340ms ease-out both; }
     @keyframes content-in {
       from { opacity: 0; transform: translateY(16px); }
       to { opacity: 1; transform: translateY(0); }
@@ -480,10 +497,10 @@
       z-index: 30;
       display: none;
       background: #edf4fb;
-      box-shadow: 0 0 24px rgba(21, 56, 105, .08);
       backface-visibility: hidden;
       transform-style: preserve-3d;
-      will-change: transform, opacity, box-shadow;
+      will-change: transform;
+      contain: layout paint;
       pointer-events: none;
     }
     .turn-sheet::before,
@@ -508,50 +525,32 @@
       right: 0;
       display: block;
       width: 62%;
+      box-shadow: -18px 8px 30px rgba(21, 56, 105, .14);
       transform-origin: left center;
-      animation: flip-forward 1080ms cubic-bezier(.2, .72, .12, 1) both;
+      animation: flip-forward 760ms cubic-bezier(.24, .72, .18, 1) both;
     }
     .turn-sheet.backward {
       left: 0;
       display: block;
       width: 38%;
       background: #4474ba;
+      box-shadow: 18px 8px 30px rgba(21, 56, 105, .14);
       transform-origin: right center;
-      animation: flip-backward 1080ms cubic-bezier(.2, .72, .12, 1) both;
+      animation: flip-backward 760ms cubic-bezier(.24, .72, .18, 1) both;
     }
     @keyframes flip-forward {
       0% {
-        box-shadow: -2px 0 4px rgba(21, 56, 105, .03);
         transform: perspective(1900px) rotateY(0) translateZ(0);
       }
-      38% {
-        box-shadow: -20px 10px 34px rgba(21, 56, 105, .16);
-        transform: perspective(1900px) rotateY(-70deg) translateZ(7px);
-      }
-      62% {
-        box-shadow: -28px 12px 42px rgba(21, 56, 105, .13);
-        transform: perspective(1900px) rotateY(-118deg) translateZ(7px);
-      }
       100% {
-        box-shadow: -4px 0 8px rgba(21, 56, 105, .03);
         transform: perspective(1900px) rotateY(-180deg) translateZ(0);
       }
     }
     @keyframes flip-backward {
       0% {
-        box-shadow: 2px 0 4px rgba(21, 56, 105, .03);
         transform: perspective(1900px) rotateY(0) translateZ(0);
       }
-      38% {
-        box-shadow: 20px 10px 34px rgba(21, 56, 105, .16);
-        transform: perspective(1900px) rotateY(70deg) translateZ(7px);
-      }
-      62% {
-        box-shadow: 28px 12px 42px rgba(21, 56, 105, .13);
-        transform: perspective(1900px) rotateY(118deg) translateZ(7px);
-      }
       100% {
-        box-shadow: 4px 0 8px rgba(21, 56, 105, .03);
         transform: perspective(1900px) rotateY(180deg) translateZ(0);
       }
     }
@@ -1351,6 +1350,11 @@
     }
 
     @media (max-width: 680px) {
+      body::before {
+        animation: none;
+        transform: scale(1.02) translate3d(0, 0, 0);
+        will-change: auto;
+      }
       .experience { min-height: 580px; }
       .topbar { height: 58px; padding: 0 18px; }
       .top-hint { display: none; }
@@ -1385,6 +1389,24 @@
         grid-template-rows: 31% 69%;
         grid-template-columns: 1fr;
       }
+      .turn-sheet.forward,
+      .turn-sheet.backward {
+        top: 31%;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        transform-origin: top center;
+      }
+      .turn-sheet.forward {
+        box-shadow: 0 -14px 28px rgba(21, 56, 105, .13);
+        animation: flip-mobile-forward 640ms cubic-bezier(.24, .72, .18, 1) both;
+      }
+      .turn-sheet.backward {
+        background: #edf4fb;
+        box-shadow: 0 14px 28px rgba(21, 56, 105, .13);
+        animation: flip-mobile-backward 640ms cubic-bezier(.24, .72, .18, 1) both;
+      }
       .reader-book::after {
         top: 31%;
         right: 0;
@@ -1411,7 +1433,12 @@
       .chapter-nav { top: -34px; }
       .chapter-nav button { min-width: 28px; justify-content: center; padding: 6px; }
       .reader-controls { bottom: -48px; }
-      .control { height: 34px; padding: 0 10px; }
+      .control {
+        height: 34px;
+        padding: 0 10px;
+        background: rgba(248, 251, 255, .84);
+        backdrop-filter: none;
+      }
       .control span { display: none; }
       .body-title { font-size: 25px; }
       .intro-title { font-size: 22px; }
@@ -1540,6 +1567,15 @@
       .program-day { grid-template-columns: 36px minmax(0, 1fr); }
       .final-page h3 { font-size: 34px; }
       .final-page p { margin-top: 18px; font-size: 11px; }
+    }
+
+    @keyframes flip-mobile-forward {
+      from { transform: perspective(1400px) rotateX(0) translateZ(0); }
+      to { transform: perspective(1400px) rotateX(-180deg) translateZ(0); }
+    }
+    @keyframes flip-mobile-backward {
+      from { transform: perspective(1400px) rotateX(0) translateZ(0); }
+      to { transform: perspective(1400px) rotateX(180deg) translateZ(0); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2021,6 +2057,17 @@
 
     let current = 0;
     let busy = false;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobileLayout = window.matchMedia("(max-width: 680px)");
+    const chapterTemplates = chapters.map((chapter) => {
+      const template = document.createElement("template");
+      template.innerHTML = chapter.body;
+      template.content.querySelectorAll("img").forEach((image) => {
+        image.decoding = "async";
+        image.loading = "lazy";
+      });
+      return template;
+    });
 
     function pad(value) {
       return String(value).padStart(2, "0");
@@ -2115,7 +2162,13 @@
       });
     }
 
-    function renderChapter(index) {
+    function enhanceChapter(index) {
+      animateCounters();
+      if (index === 4) showProof(0);
+      if (index === 6) showOffer(0);
+    }
+
+    function renderChapter(index, { enhance = true } = {}) {
       const chapter = chapters[index];
       const number = pad(index + 1);
       current = index;
@@ -2124,7 +2177,7 @@
       chapterTitle.textContent = chapter.title;
       chapterTitle.classList.toggle("long-title", chapter.title.length > 7);
       chapterLead.textContent = chapter.lead;
-      chapterBody.innerHTML = chapter.body;
+      chapterBody.replaceChildren(chapterTemplates[index].content.cloneNode(true));
       chapterBody.scrollTop = 0;
       leftPageCount.textContent = `${number} / ${pad(chapters.length)}`;
       pageCount.textContent = `${number} / ${pad(chapters.length)}`;
@@ -2134,9 +2187,27 @@
       chapterNav.querySelectorAll("button").forEach((button) => {
         button.classList.toggle("active", Number(button.dataset.chapter) === index);
       });
-      animateCounters();
-      if (index === 4) showProof(0);
-      if (index === 6) showOffer(0);
+      if (enhance) enhanceChapter(index);
+    }
+
+    function preloadAssets() {
+      const sources = [
+        "./assets/case-brand-logos.png",
+        ...proofs.map((proof) => proof.src)
+      ];
+      const load = () => {
+        sources.forEach((src) => {
+          const image = new Image();
+          image.decoding = "async";
+          image.fetchPriority = "low";
+          image.src = src;
+        });
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(load, { timeout: 2200 });
+      } else {
+        window.setTimeout(load, 1200);
+      }
     }
 
     function openManual() {
@@ -2148,11 +2219,11 @@
       window.setTimeout(() => {
         experience.className = "experience opening reveal";
         readerScene.setAttribute("aria-hidden", "false");
-      }, 460);
+      }, 260);
       window.setTimeout(() => {
         experience.className = "experience reading";
         busy = false;
-      }, 1320);
+      }, 820);
     }
 
     function closeManual() {
@@ -2162,28 +2233,51 @@
       readerScene.setAttribute("aria-hidden", "true");
       window.setTimeout(() => {
         experience.className = "experience closing cover-return";
-      }, 260);
+      }, 160);
       window.setTimeout(() => {
         experience.className = "experience finished";
         document.body.classList.remove("is-reading");
         busy = false;
-      }, 980);
+      }, 720);
     }
 
     function goTo(index) {
       if (busy || index < 0 || index >= chapters.length || index === current) return;
+      if (reduceMotion) {
+        renderChapter(index);
+        return;
+      }
       busy = true;
       const direction = index > current ? "forward" : "backward";
+      const duration = mobileLayout.matches ? 640 : 760;
+      let swapped = false;
+      let finished = false;
+      readerBook.style.setProperty("--tilt-x", "0deg");
+      readerBook.style.setProperty("--tilt-y", "0deg");
       turnSheet.className = `turn-sheet ${direction}`;
-      window.setTimeout(() => renderChapter(index), 540);
-      window.setTimeout(() => {
+
+      const swap = () => {
+        if (swapped) return;
+        swapped = true;
+        renderChapter(index, { enhance: false });
+      };
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        swap();
         turnSheet.className = "turn-sheet";
         busy = false;
-      }, 1100);
+        window.requestAnimationFrame(() => enhanceChapter(index));
+      };
+
+      window.setTimeout(swap, Math.round(duration * .47));
+      turnSheet.addEventListener("animationend", finish, { once: true });
+      window.setTimeout(finish, duration + 120);
     }
 
     buildNavigation();
     renderChapter(0);
+    preloadAssets();
 
     closedBookWrap.addEventListener("click", openManual);
     prevPage.addEventListener("click", () => goTo(current - 1));
@@ -2211,7 +2305,7 @@
       if (event.key === "ArrowLeft") goTo(current - 1);
     });
 
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!reduceMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       const tilt = (event, element, max, xName, yName) => {
         const box = element.getBoundingClientRect();
         const x = (event.clientX - box.left) / box.width - .5;
@@ -2219,16 +2313,27 @@
         element.style.setProperty(xName, `${(-y * max).toFixed(2)}deg`);
         element.style.setProperty(yName, `${(x * max).toFixed(2)}deg`);
       };
-      openBook.addEventListener("pointermove", (event) => tilt(event, openBook, 12, "--rx", "--ry"));
-      openBook.addEventListener("pointerleave", () => {
-        openBook.style.setProperty("--rx", "0deg");
-        openBook.style.setProperty("--ry", "0deg");
-      });
-      readerBook.addEventListener("pointermove", (event) => tilt(event, readerBook, 1.5, "--tilt-x", "--tilt-y"));
-      readerBook.addEventListener("pointerleave", () => {
-        readerBook.style.setProperty("--tilt-x", "0deg");
-        readerBook.style.setProperty("--tilt-y", "0deg");
-      });
+      const addTilt = (element, max, xName, yName) => {
+        let frame = 0;
+        let latestEvent = null;
+        element.addEventListener("pointermove", (event) => {
+          if (busy) return;
+          latestEvent = event;
+          if (frame) return;
+          frame = window.requestAnimationFrame(() => {
+            frame = 0;
+            tilt(latestEvent, element, max, xName, yName);
+          });
+        }, { passive: true });
+        element.addEventListener("pointerleave", () => {
+          if (frame) window.cancelAnimationFrame(frame);
+          frame = 0;
+          element.style.setProperty(xName, "0deg");
+          element.style.setProperty(yName, "0deg");
+        });
+      };
+      addTilt(openBook, 12, "--rx", "--ry");
+      addTilt(readerBook, 1.5, "--tilt-x", "--tilt-y");
     }
   </script>
 </body>
